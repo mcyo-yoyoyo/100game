@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI猜数字游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .game-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .game-info p {
+            margin: 10px 0;
+            color: #333;
+            font-size: 1.2em;
+        }
+        
+        .game-info .highlight {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1.5em;
+        }
+        
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.3em;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(-1px);
+        }
+        
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            animation: fadeIn 0.5s;
+        }
+        
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .message.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-item .label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        
+        .stat-item .value {
+            color: #667eea;
+            font-size: 2em;
+            font-weight: bold;
+        }
+    </style>
+
+<div class="game-container">
+<h1>AI猜数游戏</h1>
+<p class="subtitle">我想了一个1-100的数字，你能猜到吗？</p>
+    <div class="game-info">
+        <p>当前猜测次数：<span class="highlight" id="attempts">0</span></p>
+        <p>最佳记录：<span class="highlight" id="best">-</span></p>
+    </div>
+    
+    <input type="number" id="guessInput" min="1" max="100" placeholder="输入1-100的数字">
+    <button onclick="makeGuess()">猜！</button>
+    
+    <div id="message"></div>
+    
+    <div class="stats">
+        <div class="stat-item">
+            <div class="label">历史猜测</div>
+            <div class="value" id="totalGames">0</div>
+        </div>
+        <div class="stat-item">
+            <div class="label">获胜次数</div>
+            <div class="value" id="wins">0</div>
+        </div>
+    </div>
+</div>
+<script>
+    let targetNumber;
+    let attempts;
+    let totalGames = parseInt(localStorage.getItem('totalGames')) || 0;
+    let wins = parseInt(localStorage.getItem('wins')) || 0;
+    let bestRecord = localStorage.getItem('bestRecord');
+    function initGame() {
+        targetNumber = Math.floor(Math.random() * 100) + 1;
+        attempts = 0;
+        document.getElementById('attempts').textContent = attempts;
+        document.getElementById('guessInput').value = '';
+        document.getElementById('message').innerHTML = '';
+        document.getElementById('best').textContent = bestRecord ? bestRecord : '-';
+        document.getElementById('totalGames').textContent = totalGames;
+        document.getElementById('wins').textContent = wins;
+        console.log('作弊模式：答案是 ' + targetNumber);
+    }
+    function makeGuess() {
+        const guess = parseInt(document.getElementById('guessInput').value);
+        const messageDiv = document.getElementById('message');
+        if (isNaN(guess) || guess < 1 || guess > 100) {
+            showMessage('请输入1-100之间的数字！', 'error');
+            return;
+        }
+        attempts++;
+        document.getElementById('attempts').textContent = attempts;
+        if (guess === targetNumber) {
+            totalGames++;
+            wins++;
+            localStorage.setItem('totalGames', totalGames);
+            localStorage.setItem('wins', wins);
+            
+            let message = `?? 恭喜你！答案就是 ${targetNumber}！<br>你用了 ${attempts} 次猜对！`;
+            
+            if (!bestRecord || attempts < parseInt(bestRecord)) {
+                bestRecord = attempts;
+                localStorage.setItem('bestRecord', bestRecord);
+                message += '<br>?? 新纪录！';
+            }
+            
+            showMessage(message, 'success');
+            document.getElementById('totalGames').textContent = totalGames;
+            document.getElementById('wins').textContent = wins;
+            document.getElementById('best').textContent = bestRecord;
+            
+            setTimeout(() => {
+                if (confirm('再来一局？')) {
+                    initGame();
+                }
+            }, 1000);
+        } else if (guess < targetNumber) {
+            showMessage(`?? ${guess} 太小了！再大一点！`, 'warning');
+        } else {
+            showMessage(`?? ${guess} 太大了！再小一点！`, 'warning');
+        }
+        document.getElementById('guessInput').value = '';
+        document.getElementById('guessInput').focus();
+    }
+    function showMessage(text, type) {
+        const messageDiv = document.getElementById('message');
+        messageDiv.innerHTML = `<div class="message ${type}">${text}</div>`;
+    }
+    document.getElementById('guessInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            makeGuess();
+        }
+    });
+    initGame();
+</script>
+</body>
